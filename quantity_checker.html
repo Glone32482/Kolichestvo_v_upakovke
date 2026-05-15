@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Перевірка невідповідності</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131a;
+  --surface2: #1c1c27;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f0f8;
+  --text-muted: #7070a0;
+  --text-dim: #4a4a70;
+  --accent: #6366f1;
+  --accent2: #818cf8;
+  --accent-glow: rgba(99,102,241,0.15);
+  --red: #f43f5e;
+  --red-bg: rgba(244,63,94,0.1);
+  --amber: #f59e0b;
+  --amber-bg: rgba(245,158,11,0.1);
+  --green: #10b981;
+  --green-bg: rgba(16,185,129,0.1);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font-display: 'Inter', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Background mesh */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(99,102,241,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 80%, rgba(129,140,248,0.05) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wrap {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 5rem;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── HEADER ── */
+.header {
+  margin-bottom: 3rem;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: fadeUp .6s ease forwards;
+}
+.header-eyebrow {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent2);
+  margin-bottom: .75rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.header-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 24px;
+  height: 1px;
+  background: var(--accent2);
+}
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 4vw, 42px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.02em;
+  background: linear-gradient(135deg, #f0f0f8 0%, #818cf8 60%, #6366f1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: .5rem;
+}
+.subtitle {
+  font-size: 14px;
+  color: var(--text-muted);
+  font-weight: 300;
+  max-width: 520px;
+  line-height: 1.6;
+}
+
+/* ── DROP ZONE ── */
+.drop-zone {
+  border: 1.5px dashed var(--border2);
+  border-radius: var(--radius);
+  padding: 3.5rem 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all .25s ease;
+  background: var(--surface);
+  position: relative;
+  overflow: hidden;
+  opacity: 0;
+  animation: fadeUp .6s .15s ease forwards;
+}
+.drop-zone::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 60% at 50% 120%, var(--accent-glow), transparent);
+  opacity: 0;
+  transition: opacity .3s;
+}
+.drop-zone:hover::before, .drop-zone.drag::before { opacity: 1; }
+.drop-zone:hover, .drop-zone.drag {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 20px 60px rgba(99,102,241,0.12), 0 0 0 1px rgba(99,102,241,0.1);
+}
+.drop-zone input { display: none; }
+
+.drop-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 1.25rem;
+  background: linear-gradient(135deg, var(--accent-glow), rgba(99,102,241,0.05));
+  border: 1px solid rgba(99,102,241,0.2);
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  transition: transform .3s ease;
+}
+.drop-zone:hover .drop-icon { transform: scale(1.08) rotate(-3deg); }
+
+.drop-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: .4rem;
+}
+.drop-title b { color: var(--accent2); }
+.drop-hint {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-top: .75rem;
+  line-height: 1.5;
+}
+
+/* ── PROGRESS ── */
+.progress-wrap {
+  margin-top: 1.5rem;
+  display: none;
+  opacity: 0;
+  animation: fadeUp .3s ease forwards;
+}
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: .5rem;
+}
+.progress-label { font-size: 12px; color: var(--text-muted); }
+.progress-pct { font-size: 12px; color: var(--accent2); font-weight: 600; font-family: var(--font-display); }
+.progress-track {
+  height: 4px;
+  background: var(--surface2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 4px;
+  transition: width .4s cubic-bezier(.4,0,.2,1);
+  width: 0%;
+  box-shadow: 0 0 12px rgba(99,102,241,0.5);
+}
+
+/* ── RESULTS ── */
+#results { display: none; }
+#results.visible { display: block; }
+
+/* Stats grid */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin: 2rem 0;
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 1.1rem .75rem;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.stat:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+}
+.stat.anim { animation: fadeUp .4s ease forwards; }
+.stat .num {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1;
+  margin-bottom: .3rem;
+}
+.stat .lbl { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .06em; line-height: 1.3; }
+.stat.c-purple .num { color: var(--accent2); }
+.stat.c-red .num { color: var(--red); }
+.stat.c-amber .num { color: var(--amber); }
+.stat.c-green .num { color: var(--green); }
+.stat.c-dim .num { color: var(--text-muted); }
+
+/* ── SECTIONS ── */
+.section {
+  margin-top: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+  opacity: 0;
+  transform: translateY(16px);
+}
+.section.anim { animation: fadeUp .4s ease forwards; }
+
+.section-head {
+  padding: .9rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: background .2s;
+  letter-spacing: .01em;
+}
+.section-head:hover { background: rgba(255,255,255,0.03); }
+
+.section-icon {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.icon-purple { background: var(--accent-glow); }
+.icon-red { background: var(--red-bg); }
+.icon-amber { background: var(--amber-bg); }
+.icon-green { background: var(--green-bg); }
+
+.section-head .badge {
+  margin-left: auto;
+  font-size: 10px;
+  font-family: var(--font-body);
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.badge-red { background: var(--red-bg); color: var(--red); border: 1px solid rgba(244,63,94,0.2); }
+.badge-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(245,158,11,0.2); }
+.badge-green { background: var(--green-bg); color: var(--green); border: 1px solid rgba(16,185,129,0.2); }
+.badge-dim { background: rgba(255,255,255,0.05); color: var(--text-muted); border: 1px solid var(--border); }
+
+.chevron {
+  font-size: 11px;
+  color: var(--text-dim);
+  transition: transform .25s ease;
+  margin-left: 4px;
+}
+.chevron.open { transform: rotate(180deg); }
+
+.section-divider { height: 1px; background: var(--border); }
+
+.section-desc {
+  padding: .65rem 1.25rem;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  background: rgba(255,255,255,0.02);
+  border-bottom: 1px solid var(--border);
+  line-height: 1.5;
+}
+
+/* Table */
+.tbl-wrap { overflow-x: auto; }
+table {
+  width: 100%;
+  font-size: 12px;
+  border-collapse: collapse;
+  font-family: var(--font-body);
+}
+th {
+  padding: .55rem .75rem;
+  text-align: left;
+  color: var(--text-dim);
+  font-weight: 500;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.015);
+  white-space: nowrap;
+}
+td {
+  padding: .5rem .75rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+  color: var(--text);
+  transition: background .15s;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.025); }
+
+.id-link {
+  color: var(--accent2);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  transition: color .15s;
+}
+.id-link:hover { color: #fff; }
+
+.pill {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-family: var(--font-display);
+}
+.pill-red { background: var(--red-bg); color: var(--red); border: 1px solid rgba(244,63,94,0.2); }
+.pill-green { background: var(--green-bg); color: var(--green); border: 1px solid rgba(16,185,129,0.2); }
+
+.name-cell { max-width: 200px; word-break: break-word; line-height: 1.4; font-size: 11.5px; }
+.dwh-cell { max-width: 180px; word-break: break-word; font-size: 10.5px; color: var(--text-muted); line-height: 1.4; }
+
+.empty-state {
+  padding: 2rem;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.empty-state span { display: block; font-size: 24px; margin-bottom: .5rem; }
+
+.sec-body.collapsed { display: none; }
+
+/* ── ACTIONS ── */
+.actions {
+  margin-top: 2rem;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  opacity: 0;
+  animation: fadeUp .4s .5s ease forwards;
+}
+.btn {
+  padding: .65rem 1.4rem;
+  border-radius: 10px;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+  font-family: var(--font-body);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all .2s ease;
+}
+.btn:hover {
+  background: var(--surface);
+  border-color: var(--accent);
+  color: var(--accent2);
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+.btn.primary {
+  background: linear-gradient(135deg, var(--accent), #4f46e5);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 4px 20px rgba(99,102,241,0.3);
+}
+.btn.primary:hover {
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  color: #fff;
+  box-shadow: 0 6px 28px rgba(99,102,241,0.45);
+  transform: translateY(-1px);
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 640px) {
+  .stats { grid-template-columns: repeat(3, 1fr); }
+  .wrap { padding: 2rem 1rem 4rem; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="header-eyebrow">Інструмент перевірки</div>
+    <h1>Невідповідність<br>кількості в упаковці</h1>
+    <p class="subtitle">Завантажте експорт товарів — інструмент автоматично розпарсує назви, розподілить по групах і знайде розбіжності</p>
+  </div>
+
+  <div class="drop-zone" id="dz" onclick="document.getElementById('fi').click()">
+    <input type="file" id="fi" accept=".xlsx,.xls,.csv">
+    <div class="drop-icon">📂</div>
+    <div class="drop-title"><b>Натисніть</b> або перетягніть файл</div>
+    <p style="font-size:13px;color:var(--text-muted)">Excel (.xlsx) або CSV</p>
+    <p class="drop-hint">Очікувані колонки: ID товару · Партнер · Артикул · Назва товару · Кратність · В блістері · Кількість в упаковці · Назва товару DWH/ADH</p>
+  </div>
+
+  <div class="progress-wrap" id="prog">
+    <div class="progress-header">
+      <span class="progress-label" id="prog-label">Обробка...</span>
+      <span class="progress-pct" id="prog-pct">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+  </div>
+
+  <div id="results">
+
+    <div class="stats" id="stats-grid">
+      <div class="stat c-purple" id="st-total"><div class="num">—</div><div class="lbl">Всього товарів</div></div>
+      <div class="stat c-red" id="st-lz"><div class="num">—</div><div class="lbl">ЛЗ_БАД (№)</div></div>
+      <div class="stat c-amber" id="st-sht"><div class="num">—</div><div class="lbl">НДС (шт.)</div></div>
+      <div class="stat c-green" id="st-pary"><div class="num">—</div><div class="lbl">НДС (пари)</div></div>
+      <div class="stat c-dim" id="st-np"><div class="num">—</div><div class="lbl">Не розпарсовані</div></div>
+    </div>
+
+    <div class="section" id="sec-lz">
+      <div class="section-head" onclick="toggleSec('lz')">
+        <div class="section-icon icon-red">💊</div>
+        ЛЗ_БАД — розбіжності (Рівно = БРЕХНЯ)
+        <span class="badge badge-dim" id="b-lz">—</span>
+        <span class="chevron open" id="ch-lz">▼</span>
+      </div>
+      <div class="section-divider"></div>
+      <div class="sec-body" id="body-lz"><div id="tbl-lz"></div></div>
+    </div>
+
+    <div class="section" id="sec-sht">
+      <div class="section-head" onclick="toggleSec('sht')">
+        <div class="section-icon icon-amber">📦</div>
+        НДС (шт.) — розбіжності (Рівно = БРЕХНЯ)
+        <span class="badge badge-dim" id="b-sht">—</span>
+        <span class="chevron open" id="ch-sht">▼</span>
+      </div>
+      <div class="section-divider"></div>
+      <div class="sec-body" id="body-sht"><div id="tbl-sht"></div></div>
+    </div>
+
+    <div class="section" id="sec-pary">
+      <div class="section-head" onclick="toggleSec('pary')">
+        <div class="section-icon icon-purple">👟</div>
+        НДС (пари) — розбіжності (Рівно = БРЕХНЯ)
+        <span class="badge badge-dim" id="b-pary">—</span>
+        <span class="chevron open" id="ch-pary">▼</span>
+      </div>
+      <div class="section-divider"></div>
+      <div class="sec-body" id="body-pary"><div id="tbl-pary"></div></div>
+    </div>
+
+    <div class="section" id="sec-np">
+      <div class="section-head" onclick="toggleSec('np')">
+        <div class="section-icon icon-amber">❓</div>
+        Не розпарсовані — потребують ручної перевірки
+        <span class="badge badge-dim" id="b-np">—</span>
+        <span class="chevron" id="ch-np">▼</span>
+      </div>
+      <div class="section-divider"></div>
+      <div class="sec-body collapsed" id="body-np"><div id="tbl-np"></div></div>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" onclick="downloadExcel()">⬇&nbsp; Завантажити Excel (всі аркуші)</button>
+      <button class="btn" onclick="resetTool()">↩&nbsp; Завантажити інший файл</button>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const BASE_URL = 'https://apis-data.com/products/product/';
+let RESULT = {};
+
+const COL_MAP = {
+  id:      ['id эталонного товара','id товару','id'],
+  partner: ['партнер','partner'],
+  art:     ['артикул','article','sku'],
+  name:    ['название товара','назва товару'],
+  krat:    ['кратность','кратність'],
+  blist:   ['в блистере','в блістері','блистер'],
+  qty:     ['количество в упаковке','кількість в упаковці'],
+  dwh:     ['название товара dwh','название товара adh','назва товару dwh','назва товару adh']
+};
+
+const dz = document.getElementById('dz');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); handleFile(e.dataTransfer.files[0]); });
+document.getElementById('fi').addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+function handleFile(file) {
+  setProgress(5, 'Читання файлу...');
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      const headers = rows[0].map(h => String(h).trim());
+      const cols = mapCols(headers);
+      setProgress(20, 'Розподіл товарів...');
+      setTimeout(() => processData(rows.slice(1), headers, cols), 50);
+    } catch(ex) { alert('Помилка читання файлу: ' + ex.message); hideProgress(); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function mapCols(headers) {
+  const res = {};
+  const lowers = headers.map(h => h.toLowerCase());
+  Object.entries(COL_MAP).forEach(([key, kws]) => {
+    const idx = lowers.findIndex(h => kws.some(k => h.includes(k)));
+    res[key] = idx >= 0 ? headers[idx] : null;
+  });
+  return res;
+}
+
+function toObj(row, headers) {
+  const o = {};
+  headers.forEach((h, i) => o[h] = String(row[i] || '').trim());
+  return o;
+}
+
+function parseNo(name) {
+  let r = name.replace(/.*№/, '');
+  r = r.replace(/\s*\(.*/, '').trim();
+  return /^\d+$/.test(r) ? r : null;
+}
+function parseSht(name) { const m = name.match(/\s+(\d+)\s+шт/i); return m ? m[1] : null; }
+function parsePary(name) { const m = name.match(/\s+(\d+)\s+пар/i); return m ? m[1] : null; }
+
+function processData(dataRows, headers, cols) {
+  const data = dataRows.map(r => toObj(r, headers)).filter(r => Object.values(r).some(v => v));
+  setProgress(35, 'Розподіл ЛЗ_БАД і НДС...');
+
+  const lz_all = [], nds_all = [];
+  data.forEach(r => {
+    const dwh = cols.dwh ? r[cols.dwh] : '';
+    if (dwh.includes('№')) lz_all.push(r); else nds_all.push(r);
+  });
+
+  setProgress(50, 'Парсинг ЛЗ_БАД...');
+  const lz_parsed = [], lz_np = [];
+  lz_all.forEach(r => {
+    const val = parseNo(cols.dwh ? r[cols.dwh] : '');
+    if (val !== null) { r.__parsed = val; lz_parsed.push(r); } else lz_np.push(r);
+  });
+  lz_parsed.sort((a,b) => (cols.dwh ? a[cols.dwh] : '').localeCompare(cols.dwh ? b[cols.dwh] : ''));
+
+  setProgress(65, 'Парсинг НДС (шт.)...');
+  const sht_parsed = [], after_sht = [];
+  nds_all.forEach(r => {
+    const val = parseSht(cols.dwh ? r[cols.dwh] : '');
+    if (val !== null) { r.__parsed = val; sht_parsed.push(r); } else after_sht.push(r);
+  });
+  sht_parsed.sort((a,b) => (cols.dwh ? a[cols.dwh] : '').localeCompare(cols.dwh ? b[cols.dwh] : ''));
+
+  setProgress(75, 'Парсинг НДС (пари)...');
+  const pary_parsed = [], not_parsed = [];
+  after_sht.forEach(r => {
+    const val = parsePary(cols.dwh ? r[cols.dwh] : '');
+    if (val !== null) { r.__parsed = val; pary_parsed.push(r); } else not_parsed.push(r);
+  });
+  pary_parsed.sort((a,b) => (cols.dwh ? a[cols.dwh] : '').localeCompare(cols.dwh ? b[cols.dwh] : ''));
+
+  const all_np = [...lz_np, ...not_parsed];
+  all_np.sort((a,b) => (parseInt(cols.qty ? b[cols.qty] : 0)||0) - (parseInt(cols.qty ? a[cols.qty] : 0)||0));
+
+  setProgress(85, 'Пошук розбіжностей...');
+  const lz_false   = lz_parsed.filter(r => (cols.qty ? r[cols.qty] : '') !== r.__parsed);
+  const sht_false  = sht_parsed.filter(r => (cols.qty ? r[cols.qty] : '') !== r.__parsed);
+  const pary_false = pary_parsed.filter(r => (cols.qty ? r[cols.qty] : '') !== r.__parsed);
+
+  setProgress(95, 'Формування результатів...');
+  RESULT = { cols, lz_all: lz_parsed, sht_all: sht_parsed, pary_all: pary_parsed, np: all_np,
+             lz_false, sht_false, pary_false, total: data.length };
+  setTimeout(() => renderResults(RESULT), 50);
+}
+
+function renderResults(R) {
+  const { cols, lz_all, sht_all, pary_all, np, lz_false, sht_false, pary_false, total } = R;
+
+  // Stats
+  [
+    ['st-total', total.toLocaleString()],
+    ['st-lz',   lz_all.length.toLocaleString()],
+    ['st-sht',  sht_all.length.toLocaleString()],
+    ['st-pary', pary_all.length.toLocaleString()],
+    ['st-np',   np.length.toLocaleString()],
+  ].forEach(([id, val], i) => {
+    const el = document.getElementById(id);
+    el.querySelector('.num').textContent = val;
+    el.classList.add('anim');
+    el.style.animationDelay = (i * 0.07) + 's';
+  });
+
+  // Badges
+  setBadge('b-lz',   lz_false.length,   lz_false.length + ' розбіжностей',   'OK');
+  setBadge('b-sht',  sht_false.length,  sht_false.length + ' розбіжностей',  'OK');
+  setBadge('b-pary', pary_false.length, pary_false.length + ' розбіжностей', 'OK');
+  document.getElementById('b-np').textContent = np.length + ' товарів';
+  document.getElementById('b-np').className = 'badge badge-amber';
+
+  // Tables
+  renderTable('tbl-lz',   lz_false,   cols, '№');
+  renderTable('tbl-sht',  sht_false,  cols, 'шт');
+  renderTable('tbl-pary', pary_false, cols, 'пари');
+  renderNpTable('tbl-np', np, cols);
+
+  // Animate sections
+  ['sec-lz','sec-sht','sec-pary','sec-np'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.classList.add('anim');
+    el.style.animationDelay = (.2 + i * 0.08) + 's';
+  });
+
+  setProgress(100, 'Готово!');
+  setTimeout(() => {
+    hideProgress();
+    dz.classList.add('hidden');
+    dz.style.display = 'none';
+    document.getElementById('results').classList.add('visible');
+  }, 500);
+}
+
+function setBadge(id, count, trueText, falseText) {
+  const el = document.getElementById(id);
+  el.textContent = count ? trueText : falseText;
+  el.className = 'badge ' + (count ? 'badge-red' : 'badge-green');
+}
+
+function idCell(raw) {
+  const id = String(raw).replace(/\.0$/, '');
+  return `<a class="id-link" href="${BASE_URL}${id}" target="_blank">${id} ↗</a>`;
+}
+
+function renderTable(elId, rows, cols, parsedCol) {
+  const el = document.getElementById(elId);
+  if (!rows.length) {
+    el.innerHTML = '<div class="empty-state"><span>✓</span>Розбіжностей не знайдено</div>';
+    return;
+  }
+  el.innerHTML = `<div class="tbl-wrap"><table>
+    <tr>
+      <th>ID</th><th>Артикул</th><th>Назва товару</th>
+      <th>Кратн.</th><th>Блістер</th><th>К-сть в уп.</th>
+      <th>${parsedCol} з назви</th><th>Назва DWH</th>
+    </tr>
+    ${rows.map(r => {
+      const qty = cols.qty ? r[cols.qty] : '';
+      const parsed = r.__parsed;
+      return `<tr>
+        <td>${idCell(cols.id ? r[cols.id] : '')}</td>
+        <td style="font-size:11px;color:var(--text-muted)">${cols.art ? r[cols.art] : ''}</td>
+        <td class="name-cell">${cols.name ? r[cols.name] : ''}</td>
+        <td style="text-align:center">${cols.krat ? r[cols.krat] : ''}</td>
+        <td style="text-align:center">${cols.blist ? r[cols.blist] : ''}</td>
+        <td style="text-align:center"><span class="pill pill-red">${qty}</span></td>
+        <td style="text-align:center"><span class="pill pill-green">${parsed}</span></td>
+        <td class="dwh-cell">${cols.dwh ? r[cols.dwh] : ''}</td>
+      </tr>`;
+    }).join('')}
+  </table></div>`;
+}
+
+function renderNpTable(elId, rows, cols) {
+  const el = document.getElementById(elId);
+  if (!rows.length) {
+    el.innerHTML = '<div class="empty-state"><span>✓</span>Всі товари розпарсовані</div>';
+    return;
+  }
+  el.innerHTML = `<div class="tbl-wrap"><table>
+    <tr>
+      <th>ID</th><th>Артикул</th><th>Назва товару</th>
+      <th>Кратн.</th><th>Блістер</th><th>К-сть в уп.</th><th>Назва DWH</th>
+    </tr>
+    ${rows.map(r => `<tr>
+      <td>${idCell(cols.id ? r[cols.id] : '')}</td>
+      <td style="font-size:11px;color:var(--text-muted)">${cols.art ? r[cols.art] : ''}</td>
+      <td class="name-cell">${cols.name ? r[cols.name] : ''}</td>
+      <td style="text-align:center">${cols.krat ? r[cols.krat] : ''}</td>
+      <td style="text-align:center">${cols.blist ? r[cols.blist] : ''}</td>
+      <td style="text-align:center">${cols.qty ? r[cols.qty] : ''}</td>
+      <td class="dwh-cell">${cols.dwh ? r[cols.dwh] : ''}</td>
+    </tr>`).join('')}
+  </table></div>`;
+}
+
+function toggleSec(key) {
+  const body = document.getElementById('body-' + key);
+  const ch   = document.getElementById('ch-' + key);
+  body.classList.toggle('collapsed');
+  ch.classList.toggle('open');
+}
+
+function makeSheetData(rows, cols, parsedCol) {
+  const h = ['ID товару','Партнер','Артикул','Назва товару','Кратність','В блістері','Кількість в упаковці', parsedCol, 'Рівно','Назва товару DWH'];
+  return [h, ...rows.map(r => {
+    const qty = cols.qty ? r[cols.qty] : '';
+    const parsed = r.__parsed || '';
+    return [(cols.id ? r[cols.id] : '').replace(/\.0$/,''), cols.partner ? r[cols.partner] : '',
+      cols.art ? r[cols.art] : '', cols.name ? r[cols.name] : '',
+      cols.krat ? r[cols.krat] : '', cols.blist ? r[cols.blist] : '',
+      qty, parsed, qty === parsed ? 'ПРАВДА' : 'БРЕХНЯ', cols.dwh ? r[cols.dwh] : ''];
+  })];
+}
+
+function makeNpData(rows, cols) {
+  const h = ['ID товару','Партнер','Артикул','Назва товару','Кратність','В блістері','Кількість в упаковці','Назва товару DWH'];
+  return [h, ...rows.map(r => [(cols.id ? r[cols.id] : '').replace(/\.0$/,''),
+    cols.partner ? r[cols.partner] : '', cols.art ? r[cols.art] : '',
+    cols.name ? r[cols.name] : '', cols.krat ? r[cols.krat] : '',
+    cols.blist ? r[cols.blist] : '', cols.qty ? r[cols.qty] : '', cols.dwh ? r[cols.dwh] : ''])];
+}
+
+function makeErrorsData(lz_f, sht_f, pary_f, cols) {
+  const h = ['Артикул','Назва товару','Кратність (В упаковці)','В блістері','Кількість в упаковці','Виправити на','Коментар'];
+  return [h, ...[...lz_f, ...sht_f, ...pary_f].map(r => [
+    cols.art ? r[cols.art] : '', cols.name ? r[cols.name] : '',
+    cols.krat ? r[cols.krat] : '', cols.blist ? r[cols.blist] : '',
+    cols.qty ? r[cols.qty] : '', r.__parsed || '', ''])];
+}
+
+function downloadExcel() {
+  const { cols, lz_all, sht_all, pary_all, np, lz_false, sht_false, pary_false } = RESULT;
+  const wb = XLSX.utils.book_new();
+  const colWidths = [{ wch:10 },{ wch:20 },{ wch:12 },{ wch:40 },{ wch:10 },{ wch:10 },{ wch:14 },{ wch:10 },{ wch:8 },{ wch:50 }];
+
+  const sheets = [
+    { name: 'ЛЗ_БАД (№)',     data: makeSheetData(lz_all, cols, '№') },
+    { name: 'НДС (шт.)',       data: makeSheetData(sht_all, cols, 'шт') },
+    { name: 'НДС (пари)',      data: makeSheetData(pary_all, cols, 'пари') },
+    { name: 'Не розпарсовані', data: makeNpData(np, cols) },
+    { name: 'Помилки (911)',   data: makeErrorsData(lz_false, sht_false, pary_false, cols) }
+  ];
+
+  sheets.forEach(({ name, data }) => {
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    ws['!cols'] = colWidths;
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  });
+
+  XLSX.writeFile(wb, 'nevidpovidnist_kilkosti.xlsx');
+}
+
+function setProgress(pct, label) {
+  document.getElementById('prog').style.display = 'block';
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = label;
+  document.getElementById('prog-pct').textContent = pct + '%';
+}
+
+function hideProgress() { document.getElementById('prog').style.display = 'none'; }
+
+function resetTool() {
+  RESULT = {};
+  document.getElementById('results').classList.remove('visible');
+  dz.style.display = '';
+  dz.classList.remove('hidden');
+  document.getElementById('fi').value = '';
+  ['lz','sht','pary','np'].forEach(k => {
+    document.getElementById('tbl-' + k).innerHTML = '';
+    const b = document.getElementById('body-' + k);
+    if (k === 'np') b.classList.add('collapsed'); else b.classList.remove('collapsed');
+    document.getElementById('ch-' + k).classList.toggle('open', k !== 'np');
+  });
+}
+</script>
+</body>
+</html>
